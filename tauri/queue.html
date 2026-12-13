@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Micro</title>
+  <link rel="stylesheet" href="/src/styles.css" />
+  <link rel="stylesheet" href="/src/queue-window.css" />
+</head>
+<body class="queue-window">
+  <div id="startup" class="queue-loading" role="status">…</div>
+  <main id="queueEditor" class="hidden">
+    <header>
+      <label for="queueSelect" data-text="queue"></label>
+      <div class="queue-switcher">
+        <select id="queueSelect"></select>
+        <button id="queueNew" class="mute-btn with-label" data-label="queueCreate">
+          <span data-icon="plus"></span><span data-text="queueNew"></span>
+        </button>
+        <button id="queueRename" class="queue-action" data-icon="edit" data-label="queueRename"></button>
+        <button id="queueDelete" class="queue-action destructive" data-icon="trash" data-label="queueDelete"></button>
+      </div>
+    </header>
+    <div class="list-header">
+      <h1><span data-text="tracks"></span><span id="trackCount" class="queue-count"></span></h1>
+      <button id="clipAdd" class="primary with-label">
+        <span data-icon="plus"></span><span data-text="clipAdd"></span>
+      </button>
+    </div>
+    <section class="track-pane">
+      <ol id="clipQueue" data-label="tracks"></ol>
+      <div id="emptyState" class="hidden">
+        <div class="empty-note" data-icon="notes"></div>
+        <strong data-text="empty"></strong>
+        <span data-text="emptyHelp"></span>
+      </div>
+    </section>
+    <div id="dropZone" class="hidden" role="status">
+      <div class="empty-note" data-icon="import"></div>
+      <strong data-text="dropHere"></strong>
+      <span id="dropTarget"></span>
+    </div>
+    <div id="queueMessage" role="alert"></div>
+    <section class="queue-transport" data-label="music">
+      <div id="nowPlaying" class="now-playing">
+        <div class="queue-status" role="status">
+          <div id="transportLabel"></div>
+          <div id="transportTitle" dir="auto"></div>
+        </div>
+        <button id="showPlaying" class="mute-btn with-label hidden" data-label="showPlaying">
+          <span data-icon="sound"></span><span></span>
+        </button>
+      </div>
+      <div id="timeline" class="timeline hidden">
+        <span id="positionTime">0:00</span>
+        <input id="seekTrack" type="range" min="0" max="0" step="1" value="0" data-label="seek" disabled />
+        <span id="durationTime">–:––</span>
+      </div>
+      <div class="player-controls">
+        <div class="playback-buttons">
+          <button id="transport" class="primary with-label" disabled>
+            <span data-icon="play"></span><span data-text="clipPlay"></span>
+          </button>
+          <button id="stopTrack" class="mute-btn icon-btn" data-icon="stop" data-label="clipStop" disabled></button>
+        </div>
+        <div class="clip-volume">
+          <label for="clipVolume">
+            <span data-text="clipVolume"></span>
+            <output id="clipVolumeValue" for="clipVolume">100%</output>
+          </label>
+          <input id="clipVolume" type="range" min="0" max="100" step="1" value="100" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <template id="trackRow">
+    <li>
+      <div class="track-body">
+        <span class="handle" data-icon="drag" aria-hidden="true"></span>
+        <button type="button" class="clip-track" data-action="play">
+          <span class="track-number" aria-hidden="true"></span>
+          <span class="track-text" dir="auto"></span>
+          <span class="track-time"></span>
+        </button>
+        <div class="track-actions">
+          <button class="queue-action" data-action="transfer" data-icon="transfer"></button>
+          <button class="queue-action destructive" data-action="remove" data-icon="trash" aria-keyshortcuts="Delete"></button>
+        </div>
+      </div>
+    </li>
+  </template>
+
+  <dialog id="nameDialog" aria-labelledby="nameTitle">
+    <form>
+      <h2 id="nameTitle"></h2>
+      <label for="queueName" data-text="name"></label>
+      <input id="queueName" type="text" maxlength="48" autocomplete="off" required autofocus aria-describedby="nameError" />
+      <div id="nameError" class="dialog-error" role="alert"></div>
+      <div class="dialog-buttons">
+        <button type="button" class="mute-btn with-label" data-cancel data-text="cancel"></button>
+        <button type="submit" class="primary with-label" id="saveQueue"></button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="transferDialog" aria-labelledby="transferTitle">
+    <form>
+      <h2 id="transferTitle" data-text="transfer"></h2>
+      <p id="transferTrack" dir="auto"></p>
+      <label for="transferSelect" data-text="destination"></label>
+      <select id="transferSelect" autofocus></select>
+      <div class="dialog-buttons">
+        <button type="button" class="mute-btn with-label" data-cancel data-text="cancel"></button>
+        <button type="submit" class="primary with-label" id="confirmTransfer" data-text="move"></button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="deleteDialog" aria-labelledby="deleteTitle">
+    <form>
+      <h2 id="deleteTitle" data-text="confirmDelete"></h2>
+      <p id="deleteName" dir="auto"></p>
+      <div class="dialog-buttons">
+        <button type="button" class="mute-btn with-label" data-cancel data-text="cancel" autofocus></button>
+        <button type="submit" id="confirmDelete" class="stop-btn with-label" data-text="remove"></button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="/src/queue-window.js"></script>
+</body>
+</html>

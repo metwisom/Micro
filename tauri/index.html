@@ -9,23 +9,40 @@
   <div class="app">
     <section class="card">
       <div class="field">
-        <span data-i18n="source_label">Phone source</span>
+        <div class="source-heading">
+          <span data-i18n="source_label">Phone source</span>
+          <button id="openQueue" class="mute-btn open-queue" data-i18n-title="openQueue">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 17V6l12-3v11M9 10l12-3M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 14a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0"/>
+            </svg>
+            <span data-i18n="music">Music</span>
+          </button>
+        </div>
+        <div id="queueError" class="status-line err" role="alert"></div>
+        <div id="storageWarning" class="status-line err" role="alert"></div>
         <div id="sources" class="sources"></div>
-        <div id="vu" class="vu hidden"><div id="vubar"></div></div>
+        <div id="status" class="status-line" role="status" aria-live="polite"></div>
+        <div id="vu" class="vu hidden" aria-hidden="true"><div id="vubar"></div></div>
         <div id="codePrompt" class="code-prompt hidden">
-          <span data-i18n="enter_code">Enter the code shown on the phone</span>
+          <label for="code" data-i18n="enter_code">Enter the code shown on the phone</label>
+          <div id="fpRow" class="fp hidden"><span data-i18n="device_fp">Device fingerprint</span>: <b id="fpName"></b></div>
           <div class="manual">
             <input id="code" type="text" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off" />
             <button id="codeOk" class="primary small" data-i18n="ok">OK</button>
           </div>
         </div>
         <div id="manual" class="manual hidden">
-          <input id="host" type="text" placeholder="192.168.1.139" autocomplete="off" />
+          <input id="host" type="text" placeholder="192.168.1.139" autocomplete="off" data-i18n-aria="host_label" aria-label="Phone IP address" />
           <button id="manualConnect" class="primary small" data-i18n="connect">Connect</button>
         </div>
       </div>
     </section>
 
+    <div id="monitorStatus" role="status"></div>
+    <div id="monitorError" class="status-line err hidden" role="status"></div>
+    <div id="outputWarning" class="status-line err hidden" role="status" data-i18n="outputWarning"></div>
+    <div id="routeError" class="status-line err" role="alert"></div>
     <details class="settings">
       <summary data-i18n="settings">Settings</summary>
 
@@ -44,8 +61,19 @@
           <span data-i18n="output">Audio output (device)</span>
           <div class="row">
             <select id="device"></select>
-            <button id="refresh" class="ghost" data-i18n-title="refresh" title="Refresh list">⟳</button>
+            <button id="refresh" class="ghost" data-i18n-title="refresh" data-i18n-aria="refresh" title="Refresh list" aria-label="Refresh list">⟳</button>
           </div>
+        </label>
+      </section>
+
+      <section class="card">
+        <label class="field">
+          <span data-i18n="monitorInput">Microphone to monitor</span>
+          <select id="monitorInput"></select>
+        </label>
+        <label class="field">
+          <span data-i18n="localOutput">Headphones or speakers</span>
+          <select id="localOutput"><option value="" data-i18n="systemOutput">System default</option></select>
         </label>
       </section>
 
@@ -59,7 +87,7 @@
             <small data-i18n="volume_hint">(signal boost)</small></span>
           <input id="gain" type="range" min="0" max="4" step="0.1" value="1.5" />
         </label>
-        <label class="field">
+        <label class="field" id="vadRow">
           <span><span data-i18n="vad">VAD gate</span>: <b id="vadval">0.00</b>
             <small data-i18n="vad_hint">(0 = off, 0.6–0.9 = hard)</small></span>
           <input id="vad" type="range" min="0" max="1" step="0.05" value="0" />
@@ -67,11 +95,18 @@
         <label class="field narrow">
           <span data-i18n="buffer">Buffer (10 ms frames, lower = less ping)</span>
           <input id="buffer" type="number" value="3" min="1" max="40" />
+          <small id="bufferHint" class="hint wide-hint" role="status" aria-live="polite" hidden></small>
+        </label>
+        <label class="field">
+          <span data-i18n="hotkey">Mute hotkey</span>
+          <input id="hotkey" type="text" value="CmdOrControl+Shift+M" autocomplete="off" spellcheck="false" />
+          <small id="hotkeyMsg" class="hint" aria-live="polite"></small>
         </label>
         <label class="check">
           <input id="autostart" type="checkbox" />
           <span data-i18n="autostart">Launch at login</span>
         </label>
+        <div id="autostartError" class="status-line err" role="alert"></div>
       </section>
 
       <footer>
@@ -85,6 +120,16 @@
     </details>
   </div>
 
+  <dialog id="quitDialog" aria-labelledby="quitTitle" aria-describedby="quitMessage">
+    <h2 id="quitTitle"></h2>
+    <p id="quitMessage" role="status"></p>
+    <p id="quitConnected" data-i18n="quitConnected" hidden></p>
+    <div class="quit-actions">
+      <button id="quitDiscard" class="mute-btn" data-i18n="quitWithoutSaving" hidden></button>
+      <button id="quitCancel" class="mute-btn" data-i18n="cancel" autofocus></button>
+      <button id="retrySave" class="primary" data-i18n="retry" hidden></button>
+    </div>
+  </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,111 @@
+Micro
+Copyright (c) 2026 metwisom
+
+This product includes third-party software. Micro itself is distributed under the MIT
+License (see LICENSE); the components below keep their own licences and copyright.
+
+--------------------------------------------------------------------------------
+RNNoise — vendored source
+--------------------------------------------------------------------------------
+Location:  tauri/src-tauri/rnnoise/
+Licence:   BSD 3-Clause — full text in tauri/src-tauri/rnnoise/COPYING
+Upstream:  https://gitlab.xiph.org/xiph/rnnoise
+
+    Copyright (c) 2017, Mozilla
+    Copyright (c) 2007-2017, Jean-Marc Valin
+    Copyright (c) 2005-2017, Xiph.Org Foundation
+    Copyright (c) 2003-2004, Mark Borgerding
+
+The C sources are compiled into the desktop client by tauri/src-tauri/build.rs and provide the
+noise suppression applied to incoming audio. Some functions are renamed at compile time
+(rnn_* prefix) so they do not collide with the identically named symbols in libopus.
+
+tauri/src-tauri/rnnoise/stb_fft.h is a single-file FFT implementation carrying its own author
+credit (ZhiHan Gao) and licence header; see the file itself.
+
+--------------------------------------------------------------------------------
+Opus 1.6.1 — compiled into the desktop client and Android APK
+--------------------------------------------------------------------------------
+Licence:   BSD 3-Clause
+Upstream:  https://opus-codec.org/  —  https://github.com/xiph/opus
+
+The desktop client uses the Rust crate opus 0.4.0 with opusic-sys 0.7.9. CMake builds
+a static libopus from the source bundled in opusic-sys. Android builds a static libopus
+from the official release tarball pinned by SHA-256 in android/app/src/main/cpp/CMakeLists.txt.
+
+Copyright 2001-2023 Xiph.Org, Skype Limited, Octasic,
+                    Jean-Marc Valin, Timothy B. Terriberry,
+                    CSIRO, Gregory Maxwell, Mark Borgerding,
+                    Erik de Castro Lopo, Mozilla, Amazon
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+- Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+- Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+- Neither the name of Internet Society, IETF or IETF Trust, nor the
+names of specific contributors, may be used to endorse or promote
+products derived from this software without specific prior written
+permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Opus is subject to the royalty-free patent licenses which are
+specified at:
+
+Xiph.Org Foundation:
+https://datatracker.ietf.org/ipr/1524/
+
+Microsoft Corporation:
+https://datatracker.ietf.org/ipr/1914/
+
+Broadcom Corporation:
+https://datatracker.ietf.org/ipr/1526/
+
+--------------------------------------------------------------------------------
+Compiled into the Android APK
+--------------------------------------------------------------------------------
+The released APK is a binary that statically contains the libraries below. R8 minification strips
+the packages' own metadata, so their attribution is reproduced here instead — Apache-2.0 section
+4(d) asks for exactly that in a redistribution.
+
+    Bouncy Castle (org.bouncycastle:bcprov-jdk18on)
+    Licence: MIT-style (the Bouncy Castle Licence) - https://www.bouncycastle.org/licence.html
+    Copyright (c) 2000-2024 The Legion of the Bouncy Castle Inc.
+
+    AndroidX Core KTX (androidx.core:core-ktx)
+    AndroidX AppCompat (androidx.appcompat:appcompat)
+    Material Components for Android (com.google.android.material:material)
+    Licence: Apache License 2.0 - https://www.apache.org/licenses/LICENSE-2.0
+    Copyright (c) The Android Open Source Project
+
+Exact versions are pinned in android/gradle/libs.versions.toml.
+
+--------------------------------------------------------------------------------
+Other dependencies
+--------------------------------------------------------------------------------
+The desktop client pulls in further open-source libraries through Cargo and npm, and the released
+installers are binaries that contain them. They are overwhelmingly MIT/Apache-2.0; the authoritative
+list for a given build is its lockfile (tauri/src-tauri/Cargo.lock, tauri/package-lock.json), and
+`cargo license` over that lockfile reproduces the licence set exactly. If you redistribute the
+installers, carry that generated list with them.
+
+Notable runtime components that are NOT bundled and must be installed separately by the user:
+VB-CABLE (Windows) and BlackHole (macOS) as virtual microphones; on Linux the virtual microphone
+is created at runtime through PulseAudio/PipeWire, which the client drives via `pactl`.

@@ -1,0 +1,9 @@
+{
+  "productName": "Micro-Mic",
+  "bundle": {
+    "linux": {
+      "deb": { "depends": ["libasound2-plugins", "pulseaudio-utils"] },
+      "rpm": { "depends": ["alsa-plugins-pulseaudio", "pulseaudio-utils"] }
+    }
+  }
+}

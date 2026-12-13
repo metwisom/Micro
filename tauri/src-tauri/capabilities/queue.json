@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "queue",
+  "description": "Queue view events and native window controls",
+  "windows": ["queue"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:event:allow-emit-to",
+    "core:window:allow-set-title",
+    "core:window:allow-close"
+  ]
+}

@@ -2,6 +2,7 @@ package ru.metwisom.micro
 
 import android.content.Context
 import android.content.Intent
+import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Bundle
@@ -22,7 +23,12 @@ class SettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: SettingsActivityBinding
     private var ready = false
-    private var inputDeviceIds: List<Int> = listOf(AppSettings.DEVICE_AUTO)
+    private val audioManager by lazy { getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    private val inputChanged: () -> Unit = { setupInputDeviceSpinner() }
+    private val deviceChanges = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = setupInputDeviceSpinner()
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = setupInputDeviceSpinner()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,6 +40,8 @@ class SettingsActivity : AppCompatActivity() {
         setupLanguageSpinner()
         setupSourceSpinner()
         setupInputDeviceSpinner()
+        setupFecSwitch()
+        setupLowLatencySwitch()
         ready = true
     }
 
@@ -69,6 +77,19 @@ class SettingsActivity : AppCompatActivity() {
         renderTrusted()
     }
 
+    override fun onStart() {
+        super.onStart()
+        AppSettings.onInputChanged = inputChanged
+        setupInputDeviceSpinner()
+        audioManager.registerAudioDeviceCallback(deviceChanges, null)
+    }
+
+    override fun onStop() {
+        if (AppSettings.onInputChanged === inputChanged) AppSettings.onInputChanged = null
+        audioManager.unregisterAudioDeviceCallback(deviceChanges)
+        super.onStop()
+    }
+
     private fun setupSourceSpinner() {
         val labels = AppSettings.SOURCES.map { it.first }
         binding.source.adapter = ArrayAdapter(
@@ -88,25 +109,60 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun setupInputDeviceSpinner() {
         val labels = mutableListOf(getString(R.string.device_auto))
-        val ids = mutableListOf(AppSettings.DEVICE_AUTO)
-        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        for (d in am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
-            labels += "${d.productName} · ${deviceTypeName(d.type)}"
-            ids += d.id
+        val inputs = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS).map(AppSettings::describe)
+        val state = AppSettings.inputSelection(this)
+        val selected = state.pin.resolve(inputs)
+        val choices = listOf(InputPin.AUTO) + inputs
+        for (d in inputs) {
+            val label = "${d.product} · ${deviceTypeName(d.type)}"
+            val similar = inputs.count { it.type == d.type && it.product == d.product }
+            labels += if (similar > 1) "$label · #${d.id}" else label
         }
-        inputDeviceIds = ids
-        binding.inputDevice.adapter = ArrayAdapter(
+        if (selected == null) {
+            labels += getString(if (state.pending) R.string.device_pending else R.string.device_missing)
+        }
+        binding.inputError.visibility = if (state.failed) View.VISIBLE else View.GONE
+        // The indices in this system list can change across rotation and hot-plug events.
+        binding.inputDevice.isSaveEnabled = false
+        binding.inputDevice.isEnabled = !state.pending
+        binding.inputDevice.onItemSelectedListener = null
+        binding.inputDevice.adapter = object : ArrayAdapter<String>(
             this, android.R.layout.simple_spinner_dropdown_item, labels
-        )
-        binding.inputDevice.setSelection(ids.indexOf(AppSettings.inputDeviceId(this)).coerceAtLeast(0), false)
+        ) {
+            override fun areAllItemsEnabled() = choices.size == labels.size
+            override fun isEnabled(position: Int) = position in choices.indices
+        }
+        val index = if (selected == null) labels.lastIndex else choices.indexOfFirst { it.id == selected }
+        binding.inputDevice.setSelection(index, false)
         binding.inputDevice.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                val value = inputDeviceIds[pos]
-                if (!ready || value == AppSettings.inputDeviceId(this@SettingsActivity)) return
-                AppSettings.setInputDeviceId(this@SettingsActivity, value)
-                restartIfRunning()
+                val value = choices.getOrNull(pos) ?: return
+                if (!ready || state.pending || pos == index ||
+                    state !== AppSettings.inputSelection(this@SettingsActivity)
+                ) return
+                AppSettings.setInputDevice(this@SettingsActivity, value)
             }
             override fun onNothingSelected(p: AdapterView<*>?) {}
+        }
+    }
+
+    private fun setupFecSwitch() {
+        binding.fec.isChecked = AppSettings.fecEnabled(this)
+        binding.fec.setOnCheckedChangeListener { _, checked ->
+            if (!ready || checked == AppSettings.fecEnabled(this)) return@setOnCheckedChangeListener
+            AppSettings.setFecEnabled(this, checked)
+            restartIfRunning()
+        }
+    }
+
+    private fun setupLowLatencySwitch() {
+        binding.lowLatency.isChecked = AppSettings.lowLatency(this)
+        binding.fec.isEnabled = !AppSettings.lowLatency(this) // FEC is unavailable in CELT-only mode
+        binding.lowLatency.setOnCheckedChangeListener { _, checked ->
+            if (!ready || checked == AppSettings.lowLatency(this)) return@setOnCheckedChangeListener
+            AppSettings.setLowLatency(this, checked)
+            binding.fec.isEnabled = !checked
+            restartIfRunning()
         }
     }
 
@@ -140,8 +196,24 @@ class SettingsActivity : AppCompatActivity() {
             ).apply {
                 text = getString(R.string.delete)
                 setOnClickListener {
-                    AuthStore.removeApproved(this@SettingsActivity, dev.uuid)
-                    renderTrusted()
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this@SettingsActivity)
+                        .setTitle(R.string.delete_device_title)
+                        .setMessage(getString(R.string.delete_device_msg, dev.name))
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.delete) { _, _ ->
+                            isEnabled = false
+                            MicService.forgetDevice(this@SettingsActivity, dev) { saved ->
+                                if (isFinishing || isDestroyed) return@forgetDevice
+                                renderTrusted()
+                                if (!saved) {
+                                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this@SettingsActivity)
+                                        .setMessage(R.string.err_revoke)
+                                        .setPositiveButton(android.R.string.ok, null)
+                                        .show()
+                                }
+                            }
+                        }
+                        .show()
                 }
             }
             row.addView(name)
@@ -153,7 +225,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun deviceTypeName(type: Int): String = when (type) {
         AudioDeviceInfo.TYPE_BUILTIN_MIC -> getString(R.string.dev_builtin)
-        AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> getString(R.string.dev_bt)
+        AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET -> getString(R.string.dev_bt)
         AudioDeviceInfo.TYPE_WIRED_HEADSET -> getString(R.string.dev_wired)
         AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> getString(R.string.dev_usb)
         AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> getString(R.string.dev_speaker)
