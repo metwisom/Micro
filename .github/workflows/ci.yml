@@ -47,7 +47,7 @@ jobs:
           # and this action installs the minimal profile plus exactly what is listed here.
           components: clippy, rustfmt
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -96,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # Vite 6 only needs Node 18+, but `npm test` is `node --test "tests/**/*.test.mjs"`,
           # and the test runner expands glob patterns itself from Node 22 on (Node 20 would
@@ -152,7 +152,7 @@ jobs:
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: github.event_name == 'workflow_dispatch'
         with:
           node-version: 22
@@ -205,7 +205,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
